@@ -110,6 +110,12 @@ class AlphabetScrubResolveTest {
     }
 
     @Test
+    fun `computeRowEdgeAlpha keeps boundary rows opaque when edge fade is disabled`() {
+        assertEquals(1f, computeRowEdgeAlpha(20f, 1000f, 44f, 104f, 14f, 56f, fadeTop = false), 0.001f)
+        assertEquals(1f, computeRowEdgeAlpha(990f, 1000f, 44f, 104f, 14f, 56f, fadeBottom = false), 0.001f)
+    }
+
+    @Test
     fun `resolveDisplayedScrubEntry returns Work when WorkHeader is visible at non-negative offset`() {
         val index = buildAppIndex(
             listOf(app("YouTube"), app("Work Mail", isWork = true)).sorted(),

@@ -20,13 +20,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -147,14 +153,24 @@ internal fun computeRowEdgeAlpha(
     topFadeEndPx: Float,
     bottomClearPx: Float,
     bottomFadeHeightPx: Float,
+    fadeTop: Boolean = true,
+    fadeBottom: Boolean = true,
 ): Float {
-    val topSpan = (topFadeEndPx - topClearPx).coerceAtLeast(1f)
-    val topFactor = ((centerY - topClearPx) / topSpan).coerceIn(0f, 1f)
+    val topFactor = if (fadeTop) {
+        val topSpan = (topFadeEndPx - topClearPx).coerceAtLeast(1f)
+        ((centerY - topClearPx) / topSpan).coerceIn(0f, 1f)
+    } else {
+        1f
+    }
 
-    val bottomFadeStart = viewportHeight - bottomFadeHeightPx
-    val bottomFadeEnd = viewportHeight - bottomClearPx
-    val bottomSpan = (bottomFadeEnd - bottomFadeStart).coerceAtLeast(1f)
-    val bottomFactor = ((bottomFadeEnd - centerY) / bottomSpan).coerceIn(0f, 1f)
+    val bottomFactor = if (fadeBottom) {
+        val bottomFadeStart = viewportHeight - bottomFadeHeightPx
+        val bottomFadeEnd = viewportHeight - bottomClearPx
+        val bottomSpan = (bottomFadeEnd - bottomFadeStart).coerceAtLeast(1f)
+        ((bottomFadeEnd - centerY) / bottomSpan).coerceIn(0f, 1f)
+    } else {
+        1f
+    }
 
     return (topFactor * bottomFactor).coerceIn(0f, 1f)
 }
@@ -325,8 +341,14 @@ fun AlphabetOverlay(
         }
     }
 
-    val topPad = (screenHeightDp * 0.24f).dp
-    val bottomPad = (screenHeightDp * 0.44f).dp
+    val safeTopDp = WindowInsets.statusBars.union(WindowInsets.displayCutout)
+        .asPaddingValues()
+        .calculateTopPadding()
+    val navBarBottomDp = WindowInsets.navigationBars
+        .asPaddingValues()
+        .calculateBottomPadding()
+    val topPad = maxOf(safeTopDp + 48.dp, (screenHeightDp * 0.10f).dp)
+    val bottomPad = navBarBottomDp + 96.dp
     val (startPad, endPad) = listInsets(leftHandMode)
     val swipeBackThresholdPx = with(density) { 64.dp.toPx() }
 
@@ -452,6 +474,8 @@ fun AlphabetOverlay(
                         topFadeEndPx = topFadeEndPx,
                         bottomClearPx = bottomClearPx,
                         bottomFadeHeightPx = bottomFadeHeightPx,
+                        fadeTop = listState.canScrollBackward,
+                        fadeBottom = listState.canScrollForward,
                     )
                 }
 

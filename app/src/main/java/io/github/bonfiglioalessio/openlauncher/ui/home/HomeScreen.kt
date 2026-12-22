@@ -264,7 +264,13 @@ fun HomeScreen(
         NotificationPreviewStore.setInlineEnabled(homePrefs.anyInlineNotifications)
     }
 
-    DisposableEffect(context, lifecycleOwner) {
+    val needsCalendar = homePrefs.showHomeWidgets || uiMode is HomeUiMode.Timeline
+    val needsLiveTime = needsCalendar ||
+        homePrefs.anyInlineNotifications ||
+        uiMode is HomeUiMode.NotificationHub
+
+    DisposableEffect(context, lifecycleOwner, needsLiveTime) {
+        if (!needsLiveTime) return@DisposableEffect onDispose { }
         val timeReceiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context?, intent: Intent?) {
                 nowMillis = System.currentTimeMillis()
@@ -276,42 +282,69 @@ fun HomeScreen(
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
         }
         var receiverRegistered = false
-        fun startSignals() {
+        fun startTimeReceiver() {
             if (!receiverRegistered) {
                 context.registerReceiver(timeReceiver, timeFilter)
                 receiverRegistered = true
             }
             nowMillis = System.currentTimeMillis()
-            viewModel.startCalendarObserver()
         }
-        fun stopSignals() {
+        fun stopTimeReceiver() {
             if (receiverRegistered) {
                 runCatching { context.unregisterReceiver(timeReceiver) }
                 receiverRegistered = false
             }
-            viewModel.stopCalendarObserver()
         }
 
         if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-            startSignals()
+            startTimeReceiver()
         }
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> startTimeReceiver()
+                Lifecycle.Event.ON_RESUME -> nowMillis = System.currentTimeMillis()
+                Lifecycle.Event.ON_STOP -> stopTimeReceiver()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            stopTimeReceiver()
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, needsCalendar) {
+        if (!needsCalendar) {
+            viewModel.stopCalendarObserver()
+            return@DisposableEffect onDispose { }
+        }
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            viewModel.startCalendarObserver()
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> viewModel.startCalendarObserver()
+                Lifecycle.Event.ON_RESUME -> viewModel.refreshCalendar()
+                Lifecycle.Event.ON_STOP -> viewModel.stopCalendarObserver()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            viewModel.stopCalendarObserver()
+        }
+    }
+
+    DisposableEffect(lifecycleOwner) {
         NotificationPreviewStore.setHomeActive(
             lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
         )
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_START -> {
-                    NotificationPreviewStore.setHomeActive(true)
-                    startSignals()
-                }
-                Lifecycle.Event.ON_RESUME -> {
-                    nowMillis = System.currentTimeMillis()
-                    viewModel.refreshCalendar()
-                }
-                Lifecycle.Event.ON_STOP -> {
-                    NotificationPreviewStore.setHomeActive(false)
-                    stopSignals()
-                }
+                Lifecycle.Event.ON_START -> NotificationPreviewStore.setHomeActive(true)
+                Lifecycle.Event.ON_STOP -> NotificationPreviewStore.setHomeActive(false)
                 else -> Unit
             }
         }
@@ -319,39 +352,51 @@ fun HomeScreen(
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             NotificationPreviewStore.setHomeActive(false)
-            stopSignals()
         }
     }
 
-    // Manage immersive status & navigation bars cleanly without touching settings screens
+    // Manage immersive status & navigation bars cleanly without overriding external immersive setups (e.g. Termux/adb)
     val showSystemStatusBar = uiMode is HomeUiMode.Search ||
         uiMode is HomeUiMode.RecentInstalls ||
         uiMode is HomeUiMode.Timeline ||
         uiMode is HomeUiMode.NotificationHub
     val darkSystemBarIcons = LocalHomeDarkText.current && !showSystemStatusBar
-    DisposableEffect(showSystemStatusBar, homePrefs.hideStatusBar, homePrefs.hideNavBar, darkSystemBarIcons) {
+    DisposableEffect(darkSystemBarIcons) {
         val window = (context as? Activity)?.window
         if (window != null) {
             val controller = WindowCompat.getInsetsController(window, view)
             // Dark icons over a light wallpaper; overlays add a dark scrim, so they keep light icons.
             controller.isAppearanceLightStatusBars = darkSystemBarIcons
             controller.isAppearanceLightNavigationBars = darkSystemBarIcons
-            controller.systemBarsBehavior =
-                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            val shouldHideStatus = homePrefs.hideStatusBar && !showSystemStatusBar
-            val shouldHideNav = homePrefs.hideNavBar
-            if (shouldHideStatus) {
-                controller.hide(WindowInsetsCompat.Type.statusBars())
-            } else {
-                controller.show(WindowInsetsCompat.Type.statusBars())
-            }
-            if (shouldHideNav) {
-                controller.hide(WindowInsetsCompat.Type.navigationBars())
-            } else {
-                controller.show(WindowInsetsCompat.Type.navigationBars())
-            }
         }
         onDispose { }
+    }
+    DisposableEffect(lifecycleOwner, homePrefs.hideStatusBar, homePrefs.hideNavBar) {
+        val window = (context as? Activity)?.window
+        fun applyBarVisibility() {
+            window ?: return
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            // Only hide when enabled in app settings; never force-show on launch/resume/overlays
+            // so external immersive setups (e.g. Termux/adb) stay respected.
+            if (homePrefs.hideStatusBar) {
+                controller.hide(WindowInsetsCompat.Type.statusBars())
+            }
+            if (homePrefs.hideNavBar) {
+                controller.hide(WindowInsetsCompat.Type.navigationBars())
+            }
+        }
+        applyBarVisibility()
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                applyBarVisibility()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
     }
 
     LaunchedEffect(Unit) {

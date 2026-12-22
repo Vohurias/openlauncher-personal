@@ -48,6 +48,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -466,20 +467,34 @@ fun SettingsScreen(
         !isAccessibilityEnabled
     val contactsPermissionMissing = homePrefs.searchContacts && !isContactsGranted
 
-    // Restore system bars while inside Settings, with icons that contrast with its themed
-    // background; on leave, hand back Home's wallpaper-driven icon color.
+    // Keep system bar icons legible on Settings' themed background without forcing hidden bars visible
+    // (respecting both in-app toggles and external immersive setups like Termux/adb).
     val lightSettingsBackground = LocalSheetColors.current.isLight
     val homeDarkText = LocalHomeDarkText.current
     DisposableEffect(lightSettingsBackground, homeDarkText) {
         val window = (context as? Activity)?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
-        controller?.show(WindowInsetsCompat.Type.systemBars())
         controller?.isAppearanceLightStatusBars = lightSettingsBackground
         controller?.isAppearanceLightNavigationBars = lightSettingsBackground
         onDispose {
             controller?.isAppearanceLightStatusBars = homeDarkText
             controller?.isAppearanceLightNavigationBars = homeDarkText
         }
+    }
+    val loadedPrefs by prefsRepository.homePrefs.collectAsStateWithLifecycle(initialValue = null)
+    DisposableEffect(loadedPrefs?.hideStatusBar, loadedPrefs?.hideNavBar) {
+        val prefs = loadedPrefs ?: return@DisposableEffect onDispose { }
+        val window = (context as? Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        controller?.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (prefs.hideStatusBar) {
+            controller?.hide(WindowInsetsCompat.Type.statusBars())
+        }
+        if (prefs.hideNavBar) {
+            controller?.hide(WindowInsetsCompat.Type.navigationBars())
+        }
+        onDispose { }
     }
 
     Surface(
@@ -610,9 +625,25 @@ fun SettingsScreen(
                             },
                             onHideStatusBarChange = { enabled ->
                                 scope.launch { prefsRepository.setHideStatusBar(enabled) }
+                                val controller = (context as? Activity)?.window?.let {
+                                    WindowCompat.getInsetsController(it, view)
+                                }
+                                if (enabled) {
+                                    controller?.hide(WindowInsetsCompat.Type.statusBars())
+                                } else {
+                                    controller?.show(WindowInsetsCompat.Type.statusBars())
+                                }
                             },
                             onHideNavBarChange = { enabled ->
                                 scope.launch { prefsRepository.setHideNavBar(enabled) }
+                                val controller = (context as? Activity)?.window?.let {
+                                    WindowCompat.getInsetsController(it, view)
+                                }
+                                if (enabled) {
+                                    controller?.hide(WindowInsetsCompat.Type.navigationBars())
+                                } else {
+                                    controller?.show(WindowInsetsCompat.Type.navigationBars())
+                                }
                             },
                         )
 

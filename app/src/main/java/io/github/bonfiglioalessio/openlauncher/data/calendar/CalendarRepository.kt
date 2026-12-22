@@ -14,7 +14,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,9 +47,14 @@ class CalendarRepository @Inject constructor(
     private var windowEndMillis: Long = 0L
 
     private var observerRegistered = false
+    private var pendingRefreshJob: Job? = null
     private val contentObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) {
-            scope.launch { refreshInternal() }
+            pendingRefreshJob?.cancel()
+            pendingRefreshJob = scope.launch {
+                delay(400L)
+                refreshInternal()
+            }
         }
     }
 
@@ -72,6 +79,8 @@ class CalendarRepository @Inject constructor(
     }
 
     fun stopObserving() {
+        pendingRefreshJob?.cancel()
+        pendingRefreshJob = null
         if (observerRegistered) {
             runCatching { context.contentResolver.unregisterContentObserver(contentObserver) }
             observerRegistered = false

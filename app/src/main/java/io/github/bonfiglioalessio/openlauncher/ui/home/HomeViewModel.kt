@@ -934,7 +934,7 @@ class HomeViewModel internal constructor(
         appRepository.markPendingUninstall(app.packageName, app.userSerialNumber)
     }
 
-    fun refreshAppsOnResume(minIntervalMs: Long = 15_000L) {
+    fun refreshAppsOnResume(minIntervalMs: Long = 60_000L) {
         appRepository.reconcilePendingUninstalls()
         viewModelScope.launch(ioDispatcher) {
             appRepository.refreshAppsIfStale(minIntervalMs)
