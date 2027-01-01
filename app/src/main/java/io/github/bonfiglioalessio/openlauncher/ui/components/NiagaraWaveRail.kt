@@ -591,18 +591,8 @@ fun NiagaraWaveRail(
                     val totalH = size.height.toFloat().coerceAtLeast(1f)
                     val totalW = size.width.toFloat().coerceAtLeast(1f)
                     val railH = resolveRailHeightPx()
-                    val maxTop = resolveMaxTopPx(totalH, railH)
                     val defaultTop = resolveRestingRailTop(totalH, railH)
-                    val curTop = if (railTopState.floatValue.isNaN()) defaultTop else railTopState.floatValue
-
-                    val initialTop = computeInitialRailTop(
-                        downY = down.position.y,
-                        currentRailTop = curTop,
-                        isAlreadyVisible = currentIsVisible,
-                        railHeightPx = railH,
-                        minTopPx = minRailTopPx,
-                        maxTopPx = maxTop,
-                    )
+                    val initialTop = defaultTop
                     val startIndex = railIndexForY(down.position.y - initialTop, railH, entries.size)
                     if (startIndex < 0) return@awaitEachGesture
 
@@ -647,18 +637,10 @@ fun NiagaraWaveRail(
                                 val dy = abs(change.position.y - down.position.y)
                                 if (dx >= dragStartSlopPx || dy >= dragStartSlopPx) {
                                     val curRailH = resolveRailHeightPx()
-                                    val curMaxTop = resolveMaxTopPx(size.height.toFloat().coerceAtLeast(1f), curRailH)
-                                    val movedTop = computeDraggedRailTop(
-                                        fingerY = change.position.y,
-                                        currentRailTop = initialTop,
-                                        railHeightPx = curRailH,
-                                        count = entries.size,
-                                        minTopPx = minRailTopPx,
-                                        maxTopPx = curMaxTop,
-                                    )
-                                    val movedIdx = railIndexForY(change.position.y - movedTop, curRailH, entries.size)
+                                    val fixedTop = initialTop
+                                    val movedIdx = railIndexForY(change.position.y - fixedTop, curRailH, entries.size)
                                         .coerceIn(0, entries.size - 1)
-                                    beginScrub(change.position.x, change.position.y, movedTop, movedIdx)
+                                    beginScrub(change.position.x, change.position.y, fixedTop, movedIdx)
                                     change.consume()
                                 }
                                 continue
@@ -666,20 +648,12 @@ fun NiagaraWaveRail(
 
                             change.consume()
                             val curRailH = resolveRailHeightPx()
-                            val curMaxTop = resolveMaxTopPx(size.height.toFloat().coerceAtLeast(1f), curRailH)
-                            val newTop = computeDraggedRailTop(
-                                fingerY = change.position.y,
-                                currentRailTop = railTopState.floatValue,
-                                railHeightPx = curRailH,
-                                count = entries.size,
-                                minTopPx = minRailTopPx,
-                                maxTopPx = curMaxTop,
-                            )
-                            railTopState.floatValue = newTop
+                            val fixedTop = initialTop
+                            railTopState.floatValue = fixedTop
                             fingerYState.floatValue = change.position.y
                             distFromEdgeState.floatValue = edgeDistance(change.position.x, size.width.toFloat())
 
-                            val nextIndex = railIndexForY(change.position.y - newTop, curRailH, entries.size)
+                            val nextIndex = railIndexForY(change.position.y - fixedTop, curRailH, entries.size)
                             if (nextIndex in entries.indices && nextIndex != lastIndex) {
                                 lastIndex = nextIndex
                                 val entry = entries[nextIndex]

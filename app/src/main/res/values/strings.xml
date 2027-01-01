@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenLauncher</string>
+    <string name="app_name">Launcher</string>
+    <string name="no_app_shortcuts">No quick shortcuts</string>
     <!-- Non-UI marker: set to true only in translated values-<tag> files. -->
     <bool name="language_supported">false</bool>
     <string name="search_placeholder">Search apps</string>
@@ -178,7 +179,7 @@
     <string name="settings_refresh_apps_desc">Reload installed apps and clear cached icons</string>
     <string name="toast_apps_refreshed">Refreshed %1$d apps</string>
     <string name="settings_default_launcher">Set as default launcher</string>
-    <string name="settings_default_launcher_desc">Choose OpenLauncher as your system Home screen</string>
+    <string name="settings_default_launcher_desc">Choose Launcher as your system Home screen</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_system">System default</string>
     <string name="settings_language_system_desc">Follow the device language</string>
@@ -234,9 +235,9 @@
     <string name="settings_double_tap_lock_desc">Double-tap empty space on Home to turn off the display</string>
     <string name="settings_enable_accessibility">Enable accessibility service</string>
     <string name="settings_enable_accessibility_desc">Used only to lock the screen on double-tap (reads zero screen data)</string>
-    <string name="accessibility_lock_screen_desc">Used strictly to lock the screen when you double-tap empty space on Home. OpenLauncher never reads screen content or inputs.</string>
+    <string name="accessibility_lock_screen_desc">Used strictly to lock the screen when you double-tap empty space on Home. Launcher never reads screen content or inputs.</string>
     <string name="accessibility_disclosure_title">Accessibility Service Disclosure</string>
-    <string name="accessibility_disclosure_body">OpenLauncher uses Android\'s AccessibilityService API exclusively to lock your screen when you double-tap empty space on Home (GLOBAL_ACTION_LOCK_SCREEN).\n\nOpenLauncher does not read screen content, keystrokes, or personal data, does not collect or share any information, and has no internet access.</string>
+    <string name="accessibility_disclosure_body">Launcher uses Android\'s AccessibilityService API exclusively to lock your screen when you double-tap empty space on Home (GLOBAL_ACTION_LOCK_SCREEN).\n\nLauncher does not read screen content, keystrokes, or personal data, does not collect or share any information, and has no internet access.</string>
     <string name="accessibility_disclosure_accept">Continue</string>
     <string name="accessibility_disclosure_decline">Not now</string>
 
@@ -247,9 +248,6 @@
     <string name="settings_report_issue">Report an issue</string>
     <string name="settings_copy_environment">Copy environment details</string>
     <string name="settings_environment_copied">Environment details copied</string>
-    <string name="settings_support_title">Support OpenLauncher</string>
-    <string name="settings_support_body" formatted="false">OpenLauncher is built independently, 100% free and open source, with no ads, no tracking, and no locked features.\n\nIf it makes your phone calmer every day, you can support ongoing development on the project website. Support is completely voluntary and does not unlock extra features.</string>
-    <string name="settings_support_open_page">Open support page</string>
 
     <!-- Glance Widgets, Timeline, Hub & Quick Chips -->
     <string name="glance_now_badge">NOW</string>
@@ -391,7 +389,7 @@
     <string name="edit_widgets_add">Add widget</string>
     <string name="edit_widgets_tip_long_press">Long-press any widget on Home to customize</string>
     <string name="edit_widgets_monochrome_theme">Monochrome theme</string>
-    <string name="edit_widgets_monochrome_theme_desc">Renders Home widgets in OpenLauncher\'s dark monochrome style</string>
+    <string name="edit_widgets_monochrome_theme_desc">Renders Home widgets in Launcher\'s dark monochrome style</string>
     <string name="edit_widgets_corner_radius">Corner radius</string>
     <string name="edit_widgets_corner_radius_auto">Auto</string>
     <string name="edit_widgets_corner_radius_dp_value">%1$d dp</string>
@@ -430,14 +428,14 @@
     <string name="settings_backup_export">Export setup</string>
     <string name="settings_backup_export_desc">Save settings, Home and folders to a file</string>
     <string name="settings_backup_import">Import setup</string>
-    <string name="settings_backup_import_desc">Restore a file exported from OpenLauncher</string>
+    <string name="settings_backup_import_desc">Restore a file exported from Launcher</string>
     <string name="backup_export_body">The file includes settings, hidden apps, app names and icons, favorites and folders. Widgets, the imported clock font and search history are not included.</string>
     <string name="backup_export_include_todos">Include to-dos</string>
     <string name="backup_export_choose_file">Choose file</string>
     <string name="backup_export_done">Setup exported</string>
     <string name="backup_export_failed">Couldn\'t save the file</string>
-    <string name="backup_import_invalid">This file isn\'t an OpenLauncher backup</string>
-    <string name="backup_import_newer">This backup comes from a newer version of OpenLauncher. Update the app first.</string>
+    <string name="backup_import_invalid">This file isn\'t an Launcher backup</string>
+    <string name="backup_import_newer">This backup comes from a newer version of Launcher. Update the app first.</string>
     <string name="backup_import_read_failed">Couldn\'t read the file</string>
     <string name="backup_restore_title">Replace current setup?</string>
     <string name="backup_restore_body">Settings, hidden apps, app names and icons, favorites and folders will be replaced by the ones in the file. Apps that aren\'t installed are skipped, and widgets stay as they are.</string>

@@ -101,6 +101,8 @@ fun ExpandableAppRow(
     showLabel: Boolean = true,
     onSwipeAction: (() -> Unit)? = null,
     swipeDirection: Float = 1f,
+    onSwipeRight: (() -> Unit)? = null,
+    onSwipeLeft: (() -> Unit)? = null,
 ) {
     val expandable = inlineEnabled && notifications.isNotEmpty()
     val isOpen = expanded && expandable
@@ -128,6 +130,8 @@ fun ExpandableAppRow(
             onLongClick = onLongClick,
             onSwipeAction = onSwipeAction,
             swipeDirection = swipeDirection,
+            onSwipeRight = onSwipeRight,
+            onSwipeLeft = onSwipeLeft,
             trailing = if (expandable) {
                 {
                     InlineNotificationToggle(

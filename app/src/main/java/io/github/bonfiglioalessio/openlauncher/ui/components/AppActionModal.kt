@@ -60,6 +60,7 @@ fun AppActionModal(
     homeShortcutKeys: Set<String> = emptySet(),
     onToggleShortcutOnHome: ((AppShortcutItem) -> Unit)? = null,
     onCreateShortcut: ((ShortcutConfigItem) -> Unit)? = null,
+    showShortcuts: Boolean = true,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -71,7 +72,12 @@ fun AppActionModal(
     val canPinShortcuts = !app.isPrivateSpace && onToggleShortcutOnHome != null
     val userSerial = app.userSerialNumber.toString()
 
-    LaunchedEffect(app.appKey) {
+    LaunchedEffect(app.appKey, showShortcuts) {
+        if (!showShortcuts) {
+            shortcuts = emptyList()
+            configItems = emptyList()
+            return@LaunchedEffect
+        }
         shortcuts = loadAppShortcuts(
             context = context,
             app = app,
@@ -140,7 +146,7 @@ fun AppActionModal(
             HorizontalDivider(color = SheetInk.copy(alpha = 0.10f))
             Spacer(modifier = Modifier.height(4.dp))
 
-            if (shortcuts.isNotEmpty() || configItems.isNotEmpty()) {
+            if (showShortcuts && (shortcuts.isNotEmpty() || configItems.isNotEmpty())) {
                 shortcuts.forEach { shortcut ->
                     val isOnHome = homeShortcutKey(app.packageName, userSerial, shortcut.id) in homeShortcutKeys
                     ShortcutActionRow(
@@ -346,6 +352,105 @@ private fun ShortcutActionRow(
                     ),
                     tint = SheetInk.copy(alpha = if (isOnHome) 0.9f else 0.68f),
                     modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Compact quick-options sheet showing only the app's shortcuts (e.g., Search, Voice search)
+ * when swiping right on an app row.
+ */
+@Composable
+fun AppShortcutsModal(
+    app: AppInfo,
+    onDismiss: () -> Unit,
+    homeShortcutKeys: Set<String> = emptySet(),
+    onToggleShortcutOnHome: ((AppShortcutItem) -> Unit)? = null,
+    onCreateShortcut: ((ShortcutConfigItem) -> Unit)? = null,
+) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val shortcutIconPx = with(density) { 22.dp.roundToPx() }
+    val densityDpi = LocalResources.current.displayMetrics.densityDpi
+    var shortcuts by remember(app.appKey) { mutableStateOf<List<AppShortcutItem>>(emptyList()) }
+    var configItems by remember(app.appKey) { mutableStateOf<List<ShortcutConfigItem>>(emptyList()) }
+    var loaded by remember(app.appKey) { mutableStateOf(false) }
+    val canPinShortcuts = !app.isPrivateSpace && onToggleShortcutOnHome != null
+    val userSerial = app.userSerialNumber.toString()
+
+    LaunchedEffect(app.appKey) {
+        shortcuts = loadAppShortcuts(
+            context = context,
+            app = app,
+            iconSizePx = shortcutIconPx,
+            densityDpi = densityDpi,
+        )
+        if (onCreateShortcut != null) {
+            configItems = loadShortcutConfigActivities(context = context, app = app)
+        }
+        loaded = true
+    }
+
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        Column(modifier = Modifier.padding(top = 6.dp, bottom = 10.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppIcon(app = app, size = 34.dp)
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = app.appLabel,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = SheetInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            HorizontalDivider(color = SheetInk.copy(alpha = 0.10f))
+            Spacer(modifier = Modifier.height(4.dp))
+
+            if (shortcuts.isNotEmpty() || configItems.isNotEmpty()) {
+                shortcuts.forEach { shortcut ->
+                    val isOnHome = homeShortcutKey(app.packageName, userSerial, shortcut.id) in homeShortcutKeys
+                    ShortcutActionRow(
+                        shortcut = shortcut,
+                        onClick = {
+                            onDismiss()
+                            launchAppShortcut(context, shortcut.shortcutInfo)
+                        },
+                        isOnHome = isOnHome,
+                        onToggleOnHome = if (canPinShortcuts) {
+                            { onToggleShortcutOnHome?.invoke(shortcut) }
+                        } else {
+                            null
+                        },
+                    )
+                }
+                if (onCreateShortcut != null) {
+                    configItems.forEach { item ->
+                        ModalActionRow(
+                            iconRes = R.drawable.ic_add,
+                            label = item.label,
+                            onClick = {
+                                onDismiss()
+                                onCreateShortcut(item)
+                            },
+                        )
+                    }
+                }
+            } else if (loaded) {
+                Text(
+                    text = stringResource(R.string.no_app_shortcuts),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = SheetInk.copy(alpha = 0.65f),
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 18.dp),
                 )
             }
         }

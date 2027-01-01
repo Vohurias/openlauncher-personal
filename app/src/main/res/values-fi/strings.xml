@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenLauncher</string>
+    <string name="app_name">Launcher</string>
     <!-- Non-UI marker: set to true only in translated values-<tag> files. -->
     <bool name="language_supported">true</bool>
     <string name="search_placeholder">Hae sovelluksia</string>
@@ -178,7 +178,7 @@
     <string name="settings_refresh_apps_desc">Lataa asennetut sovellukset uudelleen ja tyhjennä välimuistissa olevat kuvakkeet</string>
     <string name="toast_apps_refreshed">%1$d sovellusta päivitetty</string>
     <string name="settings_default_launcher">Aseta oletuskäynnistysohjelmaksi</string>
-    <string name="settings_default_launcher_desc">Valitse OpenLauncher laitteen aloitusnäytöksi</string>
+    <string name="settings_default_launcher_desc">Valitse Launcher laitteen aloitusnäytöksi</string>
     <string name="settings_language">Kieli</string>
     <string name="settings_language_system">Järjestelmän oletus</string>
     <string name="settings_language_system_desc">Käytä laitteen kieltä</string>
@@ -234,9 +234,9 @@
     <string name="settings_double_tap_lock_desc">Sammuta näyttö kaksoisnapauttamalla tyhjää kohtaa aloitusnäytössä</string>
     <string name="settings_enable_accessibility">Ota esteettömyyspalvelu käyttöön</string>
     <string name="settings_enable_accessibility_desc">Käytetään vain näytön lukitsemiseen kaksoisnapautuksella (ei lue näytön tietoja)</string>
-    <string name="accessibility_lock_screen_desc">Käytetään ainoastaan näytön lukitsemiseen, kun napautat tyhjää kohtaa aloitusnäytössä kahdesti. OpenLauncher ei koskaan lue näytön sisältöä tai syötteitä.</string>
+    <string name="accessibility_lock_screen_desc">Käytetään ainoastaan näytön lukitsemiseen, kun napautat tyhjää kohtaa aloitusnäytössä kahdesti. Launcher ei koskaan lue näytön sisältöä tai syötteitä.</string>
     <string name="accessibility_disclosure_title">Esteettömyyspalvelun tiedote</string>
-    <string name="accessibility_disclosure_body">OpenLauncher käyttää Androidin AccessibilityService-rajapintaa yksinomaan näytön lukitsemiseen, kun napautat tyhjää kohtaa aloitusnäytössä kahdesti (GLOBAL_ACTION_LOCK_SCREEN).\n\nOpenLauncher ei lue näytön sisältöä, näppäinpainalluksia tai henkilötietoja, ei kerää eikä jaa mitään tietoja, eikä sillä ole internetyhteyttä.</string>
+    <string name="accessibility_disclosure_body">Launcher käyttää Androidin AccessibilityService-rajapintaa yksinomaan näytön lukitsemiseen, kun napautat tyhjää kohtaa aloitusnäytössä kahdesti (GLOBAL_ACTION_LOCK_SCREEN).\n\nLauncher ei lue näytön sisältöä, näppäinpainalluksia tai henkilötietoja, ei kerää eikä jaa mitään tietoja, eikä sillä ole internetyhteyttä.</string>
     <string name="accessibility_disclosure_accept">Jatka</string>
     <string name="accessibility_disclosure_decline">Ei nyt</string>
 
@@ -247,9 +247,6 @@
     <string name="settings_report_issue">Ilmoita ongelmasta</string>
     <string name="settings_copy_environment">Kopioi ympäristön tiedot</string>
     <string name="settings_environment_copied">Ympäristön tiedot kopioitu</string>
-    <string name="settings_support_title">Tue OpenLauncheria</string>
-    <string name="settings_support_body" formatted="false">OpenLauncher on itsenäisesti kehitetty, 100 % maksuton ja avointa lähdekoodia, ilman mainoksia, seurantaa tai lukittuja ominaisuuksia.\n\nJos se tekee puhelimestasi rauhallisemman joka päivä, voit tukea kehitystä projektin verkkosivulla. Tuki on täysin vapaaehtoista eikä avaa lisäominaisuuksia.</string>
-    <string name="settings_support_open_page">Avaa tukisivu</string>
 
     <!-- Glance Widgets, Timeline, Hub & Quick Chips -->
     <string name="glance_now_badge">NYT</string>
@@ -391,7 +388,7 @@
     <string name="edit_widgets_add">Lisää widget</string>
     <string name="edit_widgets_tip_long_press">Mukauta widgettiä painamalla sitä pitkään aloitusnäytössä</string>
     <string name="edit_widgets_monochrome_theme">Yksivärinen teema</string>
-    <string name="edit_widgets_monochrome_theme_desc">Näyttää aloitusnäytön widgetit OpenLauncherin tummalla yksivärisellä tyylillä</string>
+    <string name="edit_widgets_monochrome_theme_desc">Näyttää aloitusnäytön widgetit Launcherin tummalla yksivärisellä tyylillä</string>
     <string name="edit_widgets_corner_radius">Kulman pyöristys</string>
     <string name="edit_widgets_corner_radius_auto">Automaattinen</string>
     <string name="edit_widgets_corner_radius_dp_value">%1$d dp</string>
@@ -430,14 +427,14 @@
     <string name="settings_backup_export">Vie asetukset</string>
     <string name="settings_backup_export_desc">Tallenna asetukset, aloitusnäyttö ja kansiot tiedostoon</string>
     <string name="settings_backup_import">Tuo asetukset</string>
-    <string name="settings_backup_import_desc">Palauta OpenLauncherista viety tiedosto</string>
+    <string name="settings_backup_import_desc">Palauta Launcherista viety tiedosto</string>
     <string name="backup_export_body">Tiedosto sisältää asetukset, piilotetut sovellukset, sovellusten nimet ja kuvakkeet, suosikit sekä kansiot. Widgetit, tuotu kellon fontti ja hakuhistoria eivät sisälly siihen.</string>
     <string name="backup_export_include_todos">Sisällytä tehtävät</string>
     <string name="backup_export_choose_file">Valitse tiedosto</string>
     <string name="backup_export_done">Asetukset viety</string>
     <string name="backup_export_failed">Tiedoston tallentaminen epäonnistui</string>
-    <string name="backup_import_invalid">Tämä tiedosto ei ole OpenLauncher-varmuuskopio</string>
-    <string name="backup_import_newer">Tämä varmuuskopio on OpenLauncherin uudempaa versiota varten. Päivitä sovellus ensin.</string>
+    <string name="backup_import_invalid">Tämä tiedosto ei ole Launcher-varmuuskopio</string>
+    <string name="backup_import_newer">Tämä varmuuskopio on Launcherin uudempaa versiota varten. Päivitä sovellus ensin.</string>
     <string name="backup_import_read_failed">Tiedoston lukeminen epäonnistui</string>
     <string name="backup_restore_title">Korvataanko nykyiset asetukset?</string>
     <string name="backup_restore_body">Tiedostossa olevat asetukset, piilotetut sovellukset, sovellusten nimet ja kuvakkeet, suosikit sekä kansiot korvaavat nykyiset. Sovellukset, joita ei ole asennettu, ohitetaan, ja widgetit säilyvät ennallaan.</string>

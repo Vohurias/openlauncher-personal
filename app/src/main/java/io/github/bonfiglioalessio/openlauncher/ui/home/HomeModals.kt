@@ -35,6 +35,7 @@ import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
 import io.github.bonfiglioalessio.openlauncher.ui.components.AccessibilityDisclosureDialog
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppActionModal
+import io.github.bonfiglioalessio.openlauncher.ui.components.AppShortcutsModal
 import io.github.bonfiglioalessio.openlauncher.ui.components.ChangeIconSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.InWindowBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.InWindowPopup
@@ -55,6 +56,8 @@ import io.github.bonfiglioalessio.openlauncher.util.uninstallApp
 @Stable
 internal class HomeModalState {
     var modalApp by mutableStateOf<AppInfo?>(null)
+    var modalAppOptionsOnly by mutableStateOf(false)
+    var shortcutsModalApp by mutableStateOf<AppInfo?>(null)
     var modalFolderContextId by mutableStateOf<Long?>(null)
     var modalShortcut by mutableStateOf<HomeEntry.Shortcut?>(null)
     var openFolderId by mutableStateOf<Long?>(null)
@@ -90,6 +93,8 @@ internal class HomeModalState {
 
     fun dismissAll() {
         modalApp = null
+        modalAppOptionsOnly = false
+        shortcutsModalApp = null
         modalFolderContextId = null
         modalShortcut = null
         openFolderId = null
@@ -213,10 +218,32 @@ internal fun BoxScope.HomeModalsHost(
                     userHandle = activeModalApp.userHandle,
                 )
             },
+            showShortcuts = !modals.modalAppOptionsOnly,
             onDismiss = {
                 modals.modalApp = null
+                modals.modalAppOptionsOnly = false
                 modals.modalFolderContextId = null
             },
+        )
+    }
+
+    // 6.1. Compact Quick Shortcuts Popup (swipe right on app row)
+    val activeShortcutsApp = modals.shortcutsModalApp
+    if (activeShortcutsApp != null) {
+        AppShortcutsModal(
+            app = activeShortcutsApp,
+            homeShortcutKeys = homeShortcutKeys,
+            onToggleShortcutOnHome = if (!activeShortcutsApp.isPrivateSpace) {
+                { shortcut -> viewModel.toggleShortcutOnHome(activeShortcutsApp, shortcut.shortcutInfo) }
+            } else {
+                null
+            },
+            onCreateShortcut = if (!activeShortcutsApp.isPrivateSpace && shortcutController != null) {
+                { item -> shortcutController.createShortcut(item) }
+            } else {
+                null
+            },
+            onDismiss = { modals.shortcutsModalApp = null },
         )
     }
 
@@ -560,6 +587,8 @@ internal fun HomeSearchLayer(
     webSearchEngine: WebSearchEngine,
     onLaunchApp: (AppInfo) -> Unit,
     onAppLongClick: (AppInfo) -> Unit,
+    onAppSwipeRight: ((AppInfo) -> Unit)? = null,
+    onAppSwipeLeft: ((AppInfo) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -577,6 +606,8 @@ internal fun HomeSearchLayer(
         onQueryChange = { viewModel.updateSearchQuery(it) },
         onAppClick = onLaunchApp,
         onAppLongClick = onAppLongClick,
+        onAppSwipeRight = onAppSwipeRight,
+        onAppSwipeLeft = onAppSwipeLeft,
         filteredShortcuts = filteredShortcuts,
         onShortcutClick = { shortcut ->
             if (!viewModel.launchSearchShortcut(shortcut)) {

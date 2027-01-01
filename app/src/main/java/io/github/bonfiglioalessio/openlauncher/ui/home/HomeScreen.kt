@@ -649,7 +649,10 @@ fun HomeScreen(
                     )
                     if (direction != null) {
                         when (direction) {
-                            SwipeDirection.UP -> viewModel.openSearch()
+                            SwipeDirection.UP -> {
+                                if (!touchOriginHolder.inBottomRightEdge) return Velocity.Zero
+                                viewModel.openSearch()
+                            }
                             SwipeDirection.DOWN -> context.expandNotificationDrawer()
                         }
                         homeOverscroll?.applyToFling(Velocity(0f, available.y)) { Velocity.Zero }
@@ -723,6 +726,7 @@ fun HomeScreen(
                     var totalDy = 0f
                     var triggered = false
                     var startedInCarousel = false
+                    var startedInBottomRightEdge = false
                     detectDragGestures(
                         onDragStart = { startOffset ->
                             totalDx = 0f
@@ -730,6 +734,11 @@ fun HomeScreen(
                             triggered = false
                             startedInCarousel = carouselBoundsHolder.rect != Rect.Zero &&
                                 carouselBoundsHolder.rect.contains(startOffset)
+                            startedInBottomRightEdge = isInBottomRightEdge(
+                                offset = startOffset,
+                                widthPx = size.width.toFloat(),
+                                heightPx = size.height.toFloat(),
+                            )
                         },
                         onDrag = { change, dragAmount ->
                             if (triggered || startedInCarousel || change.isConsumed || currentUiMode !is HomeUiMode.Home) {
@@ -740,12 +749,19 @@ fun HomeScreen(
                             val absX = abs(totalDx)
                             val absY = abs(totalDy)
                             if (maxOf(absX, absY) >= swipeThresholdPx) {
-                                triggered = true
-                                change.consume()
                                 if (absY >= absX) {
-                                    if (totalDy > 0f) context.expandNotificationDrawer()
-                                    else viewModel.openSearch()
+                                    if (totalDy > 0f) {
+                                        triggered = true
+                                        change.consume()
+                                        context.expandNotificationDrawer()
+                                    } else if (startedInBottomRightEdge) {
+                                        triggered = true
+                                        change.consume()
+                                        viewModel.openSearch()
+                                    }
                                 } else {
+                                    triggered = true
+                                    change.consume()
                                     val direction = if (totalDx > 0f) {
                                         HorizontalSwipeDirection.RIGHT
                                     } else {
@@ -862,9 +878,14 @@ fun HomeScreen(
                     .pointerInput(homeListState, homeSwipeController) {
                         try {
                             awaitEachGesture {
-                                awaitFirstDown(
+                                val down = awaitFirstDown(
                                     requireUnconsumed = false,
                                     pass = PointerEventPass.Initial,
+                                )
+                                touchOriginHolder.inBottomRightEdge = isInBottomRightEdge(
+                                    offset = down.position,
+                                    widthPx = size.width.toFloat(),
+                                    heightPx = size.height.toFloat(),
                                 )
                                 homeSwipeController.onGestureStart(
                                     isScrollInProgress = homeListState.isScrollInProgress,
@@ -1036,13 +1057,21 @@ fun HomeScreen(
                                         onClick = { launchApp(resolved, false) },
                                         onLongClick = {
                                             modals.modalFolderContextId = null
+                                            modals.modalAppOptionsOnly = false
                                             modals.modalApp = resolved
                                         },
                                         onSwipeAction = {
                                             modals.modalFolderContextId = null
+                                            modals.modalAppOptionsOnly = true
                                             modals.modalApp = resolved
                                         },
                                         swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
+                                        onSwipeRight = { modals.shortcutsModalApp = resolved },
+                                        onSwipeLeft = {
+                                            modals.modalFolderContextId = null
+                                            modals.modalAppOptionsOnly = true
+                                            modals.modalApp = resolved
+                                        },
                                     )
                                 }
 
@@ -1267,7 +1296,17 @@ fun HomeScreen(
                     inlineNotificationActions = inlineNotificationActions,
                     nowMillis = nowMillis,
                     onAppClick = { launchApp(it, false) },
-                    onAppLongClick = { modals.modalApp = it },
+                    onAppLongClick = {
+                        modals.modalFolderContextId = null
+                        modals.modalAppOptionsOnly = false
+                        modals.modalApp = it
+                    },
+                    onAppSwipeRight = { modals.shortcutsModalApp = it },
+                    onAppSwipeLeft = {
+                        modals.modalFolderContextId = null
+                        modals.modalAppOptionsOnly = true
+                        modals.modalApp = it
+                    },
                     onFolderClick = { modals.openFolderId = it },
                     onFolderLongClick = { modals.editingFolderId = it },
                     onOpenRecentInstalls = { viewModel.openRecentInstalls() },
@@ -1413,7 +1452,17 @@ fun HomeScreen(
                     RecentInstallsOverlay(
                         recentApps = appIndex.recentInstalls,
                         onAppClick = { launchApp(it, false) },
-                        onAppLongClick = { modals.modalApp = it },
+                        onAppLongClick = {
+                            modals.modalFolderContextId = null
+                            modals.modalAppOptionsOnly = false
+                            modals.modalApp = it
+                        },
+                        onAppSwipeRight = { modals.shortcutsModalApp = it },
+                        onAppSwipeLeft = {
+                            modals.modalFolderContextId = null
+                            modals.modalAppOptionsOnly = true
+                            modals.modalApp = it
+                        },
                         onBack = { viewModel.closeRecentInstalls() },
                     )
                 }
@@ -1441,7 +1490,17 @@ fun HomeScreen(
                         hiddenAppKeys = hiddenAppKeys,
                         webSearchEngine = webSearchEngine,
                         onLaunchApp = { launchApp(it, true) },
-                        onAppLongClick = { modals.modalApp = it },
+                        onAppLongClick = {
+                            modals.modalFolderContextId = null
+                            modals.modalAppOptionsOnly = false
+                            modals.modalApp = it
+                        },
+                        onAppSwipeRight = { modals.shortcutsModalApp = it },
+                        onAppSwipeLeft = {
+                            modals.modalFolderContextId = null
+                            modals.modalAppOptionsOnly = true
+                            modals.modalApp = it
+                        },
                     )
                 }
             }
@@ -1563,4 +1622,17 @@ internal fun computeHomeTopSpacerFraction(
             (MAX_CLOCK_POSITION_PERCENT - DEFAULT_CLOCK_POSITION_PERCENT).toFloat()
         baseFraction + (maxFraction - baseFraction) * t
     }
+}
+
+/**
+ * Returns true when a gesture starts in the bottom-right edge zone (right 28% of width,
+ * bottom 25% of height), preventing accidental swipe-up gestures from opening app search.
+ */
+internal fun isInBottomRightEdge(
+    offset: Offset,
+    widthPx: Float,
+    heightPx: Float,
+): Boolean {
+    if (widthPx <= 0f || heightPx <= 0f) return false
+    return offset.x >= widthPx * 0.72f && offset.y >= heightPx * 0.75f
 }

@@ -182,6 +182,8 @@ fun AlphabetOverlay(
     leftHandMode: Boolean,
     onAppClick: (AppInfo) -> Unit,
     onAppLongClick: (AppInfo) -> Unit,
+    onAppSwipeRight: ((AppInfo) -> Unit)? = null,
+    onAppSwipeLeft: ((AppInfo) -> Unit)? = null,
     onOpenRecentInstalls: () -> Unit,
     onOpenSettings: () -> Unit,
     onReturnHome: () -> Unit,
@@ -542,6 +544,8 @@ fun AlphabetOverlay(
                                     onLongClick = { onAppLongClick(appItem) },
                                     onSwipeAction = { onAppLongClick(appItem) },
                                     swipeDirection = if (leftHandMode) -1f else 1f,
+                                    onSwipeRight = onAppSwipeRight?.let { cb -> { cb(appItem) } },
+                                    onSwipeLeft = onAppSwipeLeft?.let { cb -> { cb(appItem) } },
                                 )
                             } else {
                                 AppRow(
@@ -551,6 +555,8 @@ fun AlphabetOverlay(
                                     onLongClick = { onAppLongClick(appItem) },
                                     onSwipeAction = { onAppLongClick(appItem) },
                                     swipeDirection = if (leftHandMode) -1f else 1f,
+                                    onSwipeRight = onAppSwipeRight?.let { cb -> { cb(appItem) } },
+                                    onSwipeLeft = onAppSwipeLeft?.let { cb -> { cb(appItem) } },
                                 )
                             }
                         }
@@ -630,7 +636,7 @@ fun AlphabetOverlay(
                 .size(52.dp)
                 .graphicsLayer { alpha = otherSectionsAlphaState.value }
                 .clip(CircleShape)
-                .background(Color(0xBB1C1C1E))
+                .background(Color(0xFF000000))
                 .border(1.dp, HomeTextColor.copy(alpha = 0.22f), CircleShape)
                 .clickable(
                     interactionSource = searchBtnInteraction,
@@ -656,14 +662,6 @@ private fun LauncherFooterSection(
     onOpenSettings: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.titleMedium.copy(shadow = LocalOverlayText.current.shadow),
-            color = LocalOverlayText.current.textDim,
-            modifier = Modifier
-                .padding(bottom = 12.dp)
-                .semantics { heading() },
-        )
         FooterActionRow(
             iconRes = R.drawable.ic_history,
             label = stringResource(R.string.recent_installs),

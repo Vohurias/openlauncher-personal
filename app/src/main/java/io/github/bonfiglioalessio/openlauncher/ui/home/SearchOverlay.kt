@@ -124,6 +124,8 @@ fun SearchOverlay(
     onShortcutLongClick: (SearchShortcut) -> Unit = {},
     filteredContacts: List<SearchContact> = emptyList(),
     onContactClick: (SearchContact) -> Unit = {},
+    onAppSwipeRight: ((AppInfo) -> Unit)? = null,
+    onAppSwipeLeft: ((AppInfo) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val use24h = LocalUse24hClock.current ?: remember(context) { DateFormat.is24HourFormat(context) }
@@ -243,7 +245,7 @@ fun SearchOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = if (LocalHomeDarkText.current) 0.55f else 0.28f))
+            .background(Color.Black)
             .pointerInput(dismissThresholdPx) {
                 val tracker = SwipeThresholdTracker(dismissThresholdPx)
                 detectVerticalDragGestures(
@@ -318,7 +320,7 @@ fun SearchOverlay(
                                     } else {
                                         val trimmed = query.trim()
                                         val target = if (trimmed.isEmpty()) {
-                                            suggestions.firstOrNull()?.app
+                                            null
                                         } else {
                                             filteredApps.firstOrNull()
                                         }
@@ -374,47 +376,7 @@ fun SearchOverlay(
                     Spacer(modifier = Modifier.height(12.dp))
                 }
                 if (query.isBlank()) {
-                    if (suggestions.isEmpty()) {
-                        item(key = "search_empty_hint") {
-                            Text(
-                                text = stringResource(R.string.search_empty_hint),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = HomeTextColorDim,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 16.dp),
-                            )
-                        }
-                    } else {
-                        items(
-                            items = suggestions,
-                            key = { it.app.appKey },
-                        ) { suggestion ->
-                            val baseSubtitle = stringResource(
-                                if (suggestion.isLastResult) {
-                                    R.string.last_search_result
-                                } else {
-                                    R.string.frequent_searches
-                                }
-                            )
-                            val resolvedSubtitle = if (suggestion.app.isWorkProfile) {
-                                val tag = if (suggestion.app.isProfilePaused) workPausedLabel else workLabel
-                                "$baseSubtitle · $tag"
-                            } else {
-                                baseSubtitle
-                            }
-                            AppRow(
-                                app = suggestion.app,
-                                subtitle = resolvedSubtitle,
-                                dimmed = suggestion.app.isProfilePaused,
-                                onClick = {
-                                    keyboardController?.hide()
-                                    onAppClick(suggestion.app)
-                                },
-                                onLongClick = { onAppLongClick(suggestion.app) },
-                                onSwipeAction = { onAppLongClick(suggestion.app) },
-                                modifier = Modifier.padding(horizontal = 6.dp),
-                            )
-                        }
-                    }
+                    // Suggestions removed to keep the initial search screen clean.
                 } else if (todoPayload.isNotEmpty()) {
                     item(key = "quick_add_todo_action") {
                         val scheduledAt = quickAddScheduledAt()
@@ -600,6 +562,8 @@ fun SearchOverlay(
                             },
                             onLongClick = { onAppLongClick(app) },
                             onSwipeAction = { onAppLongClick(app) },
+                            onSwipeRight = onAppSwipeRight?.let { cb -> { cb(app) } },
+                            onSwipeLeft = onAppSwipeLeft?.let { cb -> { cb(app) } },
                             modifier = Modifier.padding(horizontal = 6.dp),
                         )
                     }

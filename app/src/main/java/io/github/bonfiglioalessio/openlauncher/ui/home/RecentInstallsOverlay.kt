@@ -45,13 +45,15 @@ fun RecentInstallsOverlay(
     onAppLongClick: (AppInfo) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onAppSwipeRight: ((AppInfo) -> Unit)? = null,
+    onAppSwipeLeft: ((AppInfo) -> Unit)? = null,
 ) {
     BackHandler(onBack = onBack)
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.58f))
+            .background(Color.Black)
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
             .navigationBarsPadding()
             .padding(horizontal = 24.dp),
@@ -94,6 +96,8 @@ fun RecentInstallsOverlay(
                     onClick = { onAppClick(app) },
                     onLongClick = { onAppLongClick(app) },
                     onSwipeAction = { onAppLongClick(app) },
+                    onSwipeRight = onAppSwipeRight?.let { cb -> { cb(app) } },
+                    onSwipeLeft = onAppSwipeLeft?.let { cb -> { cb(app) } },
                 )
             }
         }

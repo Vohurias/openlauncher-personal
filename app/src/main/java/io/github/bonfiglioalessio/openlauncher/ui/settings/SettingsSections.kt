@@ -87,7 +87,6 @@ internal fun SettingsHubContent(
     accessibilityMissing: Boolean,
     contactsPermissionMissing: Boolean,
     onSelectCategory: (SettingsCategory) -> Unit,
-    onOpenSupport: () -> Unit,
 ) {
     SettingsCategory.entries.forEach { category ->
         SettingsCategoryRow(
@@ -102,7 +101,6 @@ internal fun SettingsHubContent(
             onClick = { onSelectCategory(category) },
         )
     }
-    SettingsFooter(homePrefs, onOpenSupport)
 }
 
 @Composable
@@ -848,152 +846,5 @@ internal fun SystemAndBackupSettingsContent(
         title = stringResource(R.string.settings_language),
         subtitle = selectedLanguageLabel,
         onClick = onOpenLanguageDialog,
-    )
-}
-
-@Composable
-internal fun SettingsFooter(
-    homePrefs: HomePrefs,
-    onOpenSupport: () -> Unit,
-) {
-    val context = LocalContext.current
-    val appVersion = remember(context) {
-        runCatching {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        }.getOrNull().orEmpty().ifBlank { "1.0.0" }
-    }
-    val language = LocalConfiguration.current.locales[0].toLanguageTag()
-    val copiedMessage = stringResource(R.string.settings_environment_copied)
-    // Built on tap so the report reflects the settings and language at that moment.
-    fun issueEnvironment() = IssueEnvironment(
-        appVersion = appVersion,
-        device = issueDeviceName(Build.MANUFACTURER, Build.MODEL),
-        androidVersion = issueAndroidVersion(Build.VERSION.RELEASE, Build.VERSION.SDK_INT),
-        language = language,
-        settings = issueReportedSettings(homePrefs),
-    )
-    fun openUrl(url: String) {
-        runCatching {
-            context.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
-        }
-    }
-    Spacer(modifier = Modifier.height(28.dp))
-    HorizontalDivider(
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-    )
-    Spacer(modifier = Modifier.height(20.dp))
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = stringResource(
-                R.string.settings_footer_version,
-                stringResource(R.string.app_name),
-                appVersion,
-            ),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = stringResource(R.string.settings_footer_license),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        Surface(
-            onClick = onOpenSupport,
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-            border = BorderStroke(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-            ),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_favorite),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(16.dp),
-                )
-                Text(
-                    text = stringResource(R.string.settings_support_title),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(14.dp))
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            SettingsFooterLink(stringResource(R.string.settings_footer_repo)) {
-                openUrl(PROJECT_REPO_URL)
-            }
-            SettingsFooterDot()
-            SettingsFooterLink(stringResource(R.string.settings_report_issue)) {
-                openUrl(issueEnvironment().toBugReportUrl())
-            }
-            SettingsFooterDot()
-            SettingsFooterLink(stringResource(R.string.settings_footer_privacy)) {
-                openUrl(PROJECT_PRIVACY_POLICY_URL)
-            }
-        }
-        Spacer(modifier = Modifier.height(2.dp))
-        SettingsFooterLink(
-            text = stringResource(R.string.settings_copy_environment),
-            muted = true,
-        ) {
-            val details = issueEnvironment().toMarkdown()
-            context.getSystemService(ClipboardManager::class.java)
-                ?.setPrimaryClip(ClipData.newPlainText(copiedMessage, details))
-            // Android 13+ confirms clipboard copies itself.
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) context.showToast(copiedMessage)
-        }
-    }
-}
-
-@Composable
-private fun SettingsFooterLink(
-    text: String,
-    muted: Boolean = false,
-    onClick: () -> Unit,
-) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = if (muted) {
-            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
-        } else {
-            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f)
-        },
-        textAlign = TextAlign.Center,
-        modifier = Modifier
-            .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 6.dp),
-    )
-}
-
-@Composable
-private fun SettingsFooterDot() {
-    Text(
-        text = "·",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
-        modifier = Modifier.padding(vertical = 6.dp),
     )
 }

@@ -27,7 +27,7 @@ private val LightColorScheme = lightColorScheme(
 
 private val DarkColorScheme = darkColorScheme(
     primary = Color.White,
-    onPrimary = Color(0xFF121214),
+    onPrimary = Color(0xFF000000),
     background = DarkBackground,
     onBackground = DarkOnBackground,
     surface = DarkSurface,

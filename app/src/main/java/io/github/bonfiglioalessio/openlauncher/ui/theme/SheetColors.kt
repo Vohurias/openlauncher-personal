@@ -30,11 +30,11 @@ data class SheetColors(
 
 val DarkSheetColors = SheetColors(
     isLight = false,
-    container = Color(0xF7161618),
-    surface = Color(0xFF1E1E22),
+    container = Color(0xFF000000),
+    surface = Color(0xFF000000),
     ink = Color.White,
-    onInk = Color(0xFF141416),
-    well = Color.Black.copy(alpha = 0.25f),
+    onInk = Color(0xFF000000),
+    well = Color(0xFF0D0D0D),
     danger = Color(0xFFFF7A7A),
 )
 

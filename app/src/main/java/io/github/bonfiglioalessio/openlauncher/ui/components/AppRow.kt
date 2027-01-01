@@ -231,6 +231,8 @@ fun AppRow(
     showLabel: Boolean = true,
     onSwipeAction: (() -> Unit)? = null,
     swipeDirection: Float = 1f,
+    onSwipeRight: (() -> Unit)? = null,
+    onSwipeLeft: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     /** Optional control at the end of the row (e.g. the inline-notifications toggle); it handles its own taps. */
     trailing: (@Composable () -> Unit)? = null,
@@ -338,6 +340,8 @@ fun AppRow(
                 swipeOffsetPx = swipeOffsetPx,
                 onSwipeAction = onSwipeAction,
                 swipeDirection = swipeDirection,
+                onSwipeRight = onSwipeRight,
+                onSwipeLeft = onSwipeLeft,
             )
             .padding(top = 10.dp, bottom = 10.dp, end = if (iconOnly) 16.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -409,22 +413,28 @@ internal fun Modifier.horizontalSwipeNudge(
     swipeOffsetPx: MutableFloatState,
     onSwipeAction: (() -> Unit)?,
     swipeDirection: Float = 1f,
+    onSwipeRight: (() -> Unit)? = null,
+    onSwipeLeft: (() -> Unit)? = null,
 ): Modifier {
-    if (onSwipeAction == null) return this
+    val hasBidirectional = onSwipeRight != null || onSwipeLeft != null
+    if (!hasBidirectional && onSwipeAction == null) return this
     val density = LocalDensity.current
     val view = LocalView.current
     val touchSlop = LocalViewConfiguration.current.touchSlop
     val triggerThresholdPx = with(density) { 48.dp.toPx() }
     val maxNudgePx = with(density) { 24.dp.toPx() }
     val currentOnSwipeAction by rememberUpdatedState(onSwipeAction)
+    val currentOnSwipeRight by rememberUpdatedState(onSwipeRight)
+    val currentOnSwipeLeft by rememberUpdatedState(onSwipeLeft)
 
-    return pointerInput(swipeDirection) {
+    return pointerInput(swipeDirection, hasBidirectional) {
         val dir = if (swipeDirection >= 0f) 1f else -1f
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             var totalDx = 0f
             var totalDy = 0f
             var horizontalLocked = false
+            var lockedDir = dir
             var fired = false
             try {
                 while (true) {
@@ -443,27 +453,49 @@ internal fun Modifier.horizontalSwipeNudge(
                         val absX = abs(totalDx)
                         val absY = abs(totalDy)
                         if (maxOf(absX, absY) >= touchSlop) {
-                            if (absY >= absX || totalDx * dir <= 0f) {
-                                break
-                            }
-                            if (absX > absY * 1.4f) {
-                                horizontalLocked = true
+                            if (absY >= absX) break
+                            if (hasBidirectional) {
+                                val candidateDir = if (totalDx >= 0f) 1f else -1f
+                                val hasHandler = if (candidateDir > 0f) {
+                                    currentOnSwipeRight != null
+                                } else {
+                                    currentOnSwipeLeft != null
+                                }
+                                if (!hasHandler) break
+                                if (absX > absY * 1.4f) {
+                                    lockedDir = candidateDir
+                                    horizontalLocked = true
+                                }
+                            } else {
+                                if (totalDx * dir <= 0f) break
+                                if (absX > absY * 1.4f) {
+                                    lockedDir = dir
+                                    horizontalLocked = true
+                                }
                             }
                         }
                     }
 
                     if (horizontalLocked) {
                         change.consume()
-                        val directionalDx = (totalDx * dir).coerceAtLeast(0f)
+                        val directionalDx = (totalDx * lockedDir).coerceAtLeast(0f)
                         swipeOffsetPx.floatValue = computeSwipeNudgePx(
                             directionalDx = directionalDx,
                             maxNudgePx = maxNudgePx,
-                            swipeDirection = dir,
+                            swipeDirection = lockedDir,
                         )
                         if (!fired && directionalDx >= triggerThresholdPx) {
                             fired = true
                             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                            currentOnSwipeAction.invoke()
+                            if (hasBidirectional) {
+                                if (lockedDir > 0f) {
+                                    currentOnSwipeRight?.invoke()
+                                } else {
+                                    currentOnSwipeLeft?.invoke()
+                                }
+                            } else {
+                                currentOnSwipeAction?.invoke()
+                            }
                         }
                     }
                 }
